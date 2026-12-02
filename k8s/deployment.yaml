@@ -1,0 +1,84 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: zero-trust-proxy
+  namespace: zero-trust-proxy
+  labels:
+    app: zero-trust-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: zero-trust-proxy
+  template:
+    metadata:
+      labels:
+        app: zero-trust-proxy
+    spec:
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+      containers:
+        - name: zero-trust-proxy
+          image: ghcr.io/chiru9030/zero-trust-auth-proxy:v1.0.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8080
+          envFrom:
+            - configMapRef:
+                name: zero-trust-proxy-config
+          env:
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: zero-trust-proxy-secrets
+                  key: JWT_SECRET
+                  optional: true
+            - name: PROXY_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: zero-trust-proxy-secrets
+                  key: PROXY_API_KEY
+                  optional: true
+            - name: OPERATOR_PASSCODE
+              valueFrom:
+                secretKeyRef:
+                  name: zero-trust-proxy-secrets
+                  key: OPERATOR_PASSCODE
+                  optional: true
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "500m"
+              memory: "256Mi"
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: 8080
+            initialDelaySeconds: 5
+            periodSeconds: 15
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: 8080
+            initialDelaySeconds: 3
+            periodSeconds: 10
+          volumeMounts:
+            - name: data-vol
+              mountPath: /app/data
+            - name: tmp-vol
+              mountPath: /tmp
+      volumes:
+        - name: data-vol
+          emptyDir: {}
+        - name: tmp-vol
+          emptyDir: {}

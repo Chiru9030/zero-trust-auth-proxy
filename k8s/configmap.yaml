@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: zero-trust-proxy-config
+  namespace: zero-trust-proxy
+data:
+  HOST: "0.0.0.0"
+  PORT: "8080"
+  DATA_DIR: "/app/data"
+  OPERATOR_USERNAME: "secops-admin"
+  RATE_LIMIT_RPM: "120"
+  REQUIRE_DEVICE_POSTURE: "false"
+  LOG_LEVEL: "info"

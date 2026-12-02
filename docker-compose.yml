@@ -1,0 +1,37 @@
+services:
+  zero-trust-proxy:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: ghcr.io/chiru9030/zero-trust-auth-proxy:v1.0.0
+    ports:
+      - "${PORT:-8080}:8080"
+    environment:
+      HOST: "0.0.0.0"
+      PORT: "8080"
+      DATA_DIR: "/app/data"
+      JWT_SECRET: "${JWT_SECRET:-change-zt-jwt-secret-in-production!}"
+      PROXY_API_KEY: "${PROXY_API_KEY:-change-zt-proxy-api-key-in-prod!}"
+      OPERATOR_USERNAME: "${OPERATOR_USERNAME:-secops-admin}"
+      OPERATOR_PASSCODE: "${OPERATOR_PASSCODE:-change-operator-passcode-in-prod!}"
+      RATE_LIMIT_RPM: "${RATE_LIMIT_RPM:-120}"
+      UPSTREAM_TARGET_URL: "${UPSTREAM_TARGET_URL:-}"
+      REQUIRE_DEVICE_POSTURE: "${REQUIRE_DEVICE_POSTURE:-false}"
+      LOG_LEVEL: "${LOG_LEVEL:-info}"
+    read_only: true
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,size=64m
+    volumes:
+      - zt_data:/app/data
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  zt_data:

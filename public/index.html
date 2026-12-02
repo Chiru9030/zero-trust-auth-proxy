@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Zero-Trust Auth Proxy v1.0 | Policy Decision Point &amp; Gateway</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="logo">ZT</div>
+        <div>
+          <div class="title-row">
+            <h1>Zero-Trust Auth Proxy</h1>
+            <span class="badge">PEP / PDP v1.0 • SQLITE WAL</span>
+          </div>
+          <p class="subtitle">Identity-First Microservice Gateway • RBAC Policy Matrix • Device Attestation &amp; Forensic Audit</p>
+        </div>
+      </div>
+
+      <form id="loginForm" class="auth-bar">
+        <span id="sessionPill" class="pill pill-locked">UNAUTHENTICATED</span>
+        <input id="loginUser" type="text" value="secops-admin" placeholder="Username" aria-label="Username">
+        <input id="loginPass" type="password" placeholder="Operator Passcode" aria-label="Operator Passcode">
+        <button id="loginBtn" type="submit" class="btn btn-primary">Sign In</button>
+      </form>
+    </header>
+
+    <section class="kpis">
+      <article class="kpi">
+        <span class="kpi-label">ACTIVE ZERO-TRUST POLICIES</span>
+        <strong id="kpiPolicies" class="kpi-val accent-cyan">0</strong>
+        <span class="kpi-sub">Default-Deny Prefix Routing</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">VERIFIED ALLOWS</span>
+        <strong id="kpiAllows" class="kpi-val accent-emerald">0</strong>
+        <span class="kpi-sub">JWT + Role + Posture OK</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">BLOCKED ATTEMPTS</span>
+        <strong id="kpiDenies" class="kpi-val accent-rose">0</strong>
+        <span class="kpi-sub">401 / 403 Enforced at Edge</span>
+      </article>
+      <article class="kpi">
+        <span class="kpi-label">CURRENT PRINCIPAL</span>
+        <strong id="kpiActor" class="kpi-val">guest</strong>
+        <span class="kpi-sub">scrypt + HS256 Session</span>
+      </article>
+    </section>
+
+    <nav class="tabs" role="tablist">
+      <button type="button" class="tab active" data-tab="simPanel">Live PDP Gateway Simulator</button>
+      <button type="button" class="tab" data-tab="policyPanel">Policy Matrix &amp; Principals</button>
+      <button type="button" class="tab" data-tab="auditPanel">Forensic Access Stream</button>
+    </nav>
+
+    <main>
+      <section id="simPanel" class="panel active">
+        <form id="evalForm" class="card grid-4">
+          <div class="field">
+            <label for="evalMethod">HTTP Method</label>
+            <select id="evalMethod">
+              <option value="GET">GET</option>
+              <option value="POST">POST</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="evalPath">Internal Service Path</label>
+            <select id="evalPath">
+              <option value="/api/internal/customer-data">/api/internal/customer-data</option>
+              <option value="/api/internal/audit-vault">/api/internal/audit-vault (Requires Device Trust)</option>
+              <option value="/api/internal/metrics">/api/internal/metrics</option>
+              <option value="/api/internal/unlisted-admin">/api/internal/unlisted-admin (Default Deny)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="evalPosture">Endpoint Device Posture</label>
+            <select id="evalPosture">
+              <option value="managed-verified">managed-verified (MDM + Disk Encrypted)</option>
+              <option value="untrusted">untrusted (BYOD / Unpatched)</option>
+              <option value="unknown">unknown</option>
+            </select>
+          </div>
+          <div class="field action-end">
+            <button id="evalBtn" type="submit" class="btn btn-primary">Evaluate Gateway</button>
+          </div>
+        </form>
+
+        <div class="grid-2">
+          <article class="card">
+            <div class="card-head">
+              <h2>Policy Decision Point (PDP) Verdict</h2>
+              <span id="verdictBadge" class="pill">Awaiting Probe</span>
+            </div>
+            <div id="verdictBox" class="empty-note">Authenticate as secops-admin or test unauthenticated zero-trust denial above.</div>
+          </article>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Recent Edge Access Decisions</h2>
+              <button id="refreshAuditBtn" type="button" class="btn btn-ghost">Refresh</button>
+            </div>
+            <div id="miniAuditList" class="empty-note">Sign in to inspect persistent SQLite WAL enforcement logs.</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="policyPanel" class="panel">
+        <div class="grid-2">
+          <form id="newPolicyForm" class="card">
+            <div class="card-head">
+              <h2>Create Zero-Trust Route Policy</h2>
+              <span class="pill pill-ready">RBAC + MDM</span>
+            </div>
+            <div class="field">
+              <label for="polName">Policy Name</label>
+              <input id="polName" type="text" placeholder="Payment Treasury Service" required>
+            </div>
+            <div class="field spacer">
+              <label for="polPrefix">Internal Path Prefix</label>
+              <input id="polPrefix" type="text" value="/api/internal/treasury" required>
+            </div>
+            <div class="field spacer">
+              <label for="polRoles">Allowed Roles (comma-separated)</label>
+              <input id="polRoles" type="text" value="admin,secops" required>
+            </div>
+            <div class="spacer">
+              <label class="checkbox-label"><input id="polDevice" type="checkbox" checked> Require Managed Device Attestation</label>
+            </div>
+            <button id="createPolicyBtn" type="submit" class="btn btn-primary spacer">Save Policy to SQLite</button>
+          </form>
+
+          <article class="card">
+            <div class="card-head">
+              <h2>Configured Route Policies</h2>
+              <span class="pill">Default Deny</span>
+            </div>
+            <div id="policyList" class="empty-note">Authenticate to inspect configured policies.</div>
+          </article>
+        </div>
+      </section>
+
+      <section id="auditPanel" class="panel">
+        <article class="card">
+          <div class="card-head">
+            <h2>Full Zero-Trust Access Ledger</h2>
+            <span class="pill">SQLite WAL • Last 50 Requests</span>
+          </div>
+          <div id="fullAuditList" class="empty-note">Sign in to view forensic decision logs.</div>
+        </article>
+      </section>
+    </main>
+
+    <div id="toast" class="toast hidden" role="status"></div>
+  </div>
+  <script src="/app.js"></script>
+</body>
+</html>

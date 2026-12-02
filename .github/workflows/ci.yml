@@ -1,0 +1,23 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test-and-docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies & run Zero-Trust test suite
+        run: |
+          npm install --no-audit --no-fund
+          npm test
+      - name: Build production Docker image
+        run: docker build -t zero-trust-auth-proxy:ci .
